@@ -215,243 +215,73 @@
     </div>
 
     <script>
-        // --- Situational Hitting Generator ---
-        document.getElementById('generateSituationBtn').addEventListener('click', async () => {
-            const situationOutput = document.getElementById('situationOutput');
-            const situationText = document.getElementById('situationText');
-            const loadingSituation = document.getElementById('loadingSituation');
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=`;
 
-            // Show loading indicator, hide previous output
-            situationOutput.classList.add('hidden');
-            loadingSituation.classList.remove('hidden');
-            situationText.textContent = '';
+        async function callGemini(prompt) {
+            const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error(`API error: ${response.status}`);
+            const result = await response.json();
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error('No content returned');
+            return text;
+        }
 
-            const prompt = "Generate a realistic and concise baseball hitting situation for batting practice. Include details like inning, score, base runners, and outs. For example: 'Bottom 9th, tied 3-3, runner on 2nd, 1 out.'";
-            let chatHistory = [];
-            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
-
-            const payload = { contents: chatHistory };
-            const apiKey = ""; // API key will be provided by the Canvas environment
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
-
+        async function handleAiButton({ btn, outputEl, textEl, loadingEl, prompt, preWrap = false }) {
+            outputEl.classList.add('hidden');
+            loadingEl.classList.remove('hidden');
+            textEl.textContent = '';
+            btn.disabled = true;
             try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await response.json();
-
-                if (result.candidates && result.candidates.length > 0 &&
-                    result.candidates[0].content && result.candidates[0].content.parts &&
-                    result.candidates[0].content.parts.length > 0) {
-                    const text = result.candidates[0].content.parts[0].text;
-                    situationText.textContent = text;
-                    situationOutput.classList.remove('hidden');
-                } else {
-                    situationText.textContent = 'Failed to generate situation. Please try again.';
-                    situationOutput.classList.remove('hidden');
-                }
+                const text = await callGemini(prompt);
+                textEl.textContent = text;
+                if (preWrap) textEl.style.whiteSpace = 'pre-wrap';
+                outputEl.classList.remove('hidden');
             } catch (error) {
-                console.error('Error generating situation:', error);
-                situationText.textContent = 'An error occurred. Please check your network connection.';
-                situationOutput.classList.remove('hidden');
+                console.error(error);
+                textEl.textContent = 'An error occurred. Please check your network connection.';
+                outputEl.classList.remove('hidden');
             } finally {
-                loadingSituation.classList.add('hidden');
+                loadingEl.classList.add('hidden');
+                btn.disabled = false;
             }
+        }
+
+        // Cache DOM elements once at startup
+        const els = {
+            situation:     { btn: document.getElementById('generateSituationBtn'),     outputEl: document.getElementById('situationOutput'),     textEl: document.getElementById('situationText'),     loadingEl: document.getElementById('loadingSituation') },
+            stretch:       { btn: document.getElementById('generateStretchBtn'),       outputEl: document.getElementById('stretchOutput'),       textEl: document.getElementById('stretchText'),       loadingEl: document.getElementById('loadingStretch'),    preWrap: true },
+            gamePlan:      { btn: document.getElementById('generateGamePlanBtn'),      outputEl: document.getElementById('gamePlanOutput'),      textEl: document.getElementById('gamePlanText'),      loadingEl: document.getElementById('loadingGamePlan') },
+            throwingFocus: { btn: document.getElementById('generateThrowingFocusBtn'), outputEl: document.getElementById('throwingFocusOutput'), textEl: document.getElementById('throwingFocusText'), loadingEl: document.getElementById('loadingThrowingFocus') },
+            fieldingTip:   { btn: document.getElementById('generateFieldingTipBtn'),   outputEl: document.getElementById('fieldingTipOutput'),   textEl: document.getElementById('fieldingTipText'),   loadingEl: document.getElementById('loadingFieldingTip') },
+        };
+
+        const PROMPTS = {
+            situation:     "Generate a realistic and concise baseball hitting situation for batting practice. Include details like inning, score, base runners, and outs. For example: 'Bottom 9th, tied 3-3, runner on 2nd, 1 out.'",
+            stretch:       "Generate a list of 5-7 dynamic stretching exercises suitable for a baseball pre-game warm-up. Focus on movements that prepare for throwing, hitting, and fielding. Format as a numbered list.",
+            throwingFocus: "Generate a concise, single-sentence mental or mechanical focus point for a baseball throwing warm-up. Examples: 'Focus on throwing through the target.', 'Emphasize a consistent arm slot.', 'Work on quick and clean transfers.', 'Concentrate on hitting your partner's chest.'",
+            fieldingTip:   "Generate a concise, single-sentence fielding tip for baseball players during quick drills. Focus on either infield or outfield. Examples: 'Infielders: Stay low through the ball.', 'Outfielders: Work on getting behind the ball.', 'Infielders: Focus on soft hands and quick transfers.', 'Outfielders: Practice crow-hops for strong throws.'",
+        };
+
+        ['situation', 'stretch', 'throwingFocus', 'fieldingTip'].forEach(key => {
+            els[key].btn.addEventListener('click', () => handleAiButton({ ...els[key], prompt: PROMPTS[key] }));
         });
 
-        // --- Dynamic Stretch Routine Generator ---
-        document.getElementById('generateStretchBtn').addEventListener('click', async () => {
-            const stretchOutput = document.getElementById('stretchOutput');
-            const stretchText = document.getElementById('stretchText');
-            const loadingStretch = document.getElementById('loadingStretch');
-
-            // Show loading indicator, hide previous output
-            stretchOutput.classList.add('hidden');
-            loadingStretch.classList.remove('hidden');
-            stretchText.textContent = '';
-
-            const prompt = "Generate a list of 5-7 dynamic stretching exercises suitable for a baseball pre-game warm-up. Focus on movements that prepare for throwing, hitting, and fielding. Format as a numbered list.";
-            let chatHistory = [];
-            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
-
-            const payload = { contents: chatHistory };
-            const apiKey = ""; // API key will be provided by the Canvas environment
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
-
-            try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await response.json();
-
-                if (result.candidates && result.candidates.length > 0 &&
-                    result.candidates[0].content && result.candidates[0].content.parts &&
-                    result.candidates[0].content.parts.length > 0) {
-                    const text = result.candidates[0].content.parts[0].text;
-                    // Replace newlines with <br> for proper HTML rendering of lists
-                    stretchText.innerHTML = text.replace(/\n/g, '<br>');
-                    stretchOutput.classList.remove('hidden');
-                } else {
-                    stretchText.textContent = 'Failed to generate routine. Please try again.';
-                    stretchOutput.classList.remove('hidden');
-                }
-            } catch (error) {
-                console.error('Error generating stretch routine:', error);
-                stretchText.textContent = 'An error occurred. Please check your network connection.';
-                stretchOutput.classList.remove('hidden');
-            } finally {
-                loadingStretch.classList.add('hidden');
-            }
-        });
-
-        // --- Game Plan Strategy Suggestor ---
-        document.getElementById('generateGamePlanBtn').addEventListener('click', async () => {
-            const opponentInput = document.getElementById('opponentInput').value;
-            const gamePlanOutput = document.getElementById('gamePlanOutput');
-            const gamePlanText = document.getElementById('gamePlanText');
-            const loadingGamePlan = document.getElementById('loadingGamePlan');
-
-            // Show loading indicator, hide previous output
-            gamePlanOutput.classList.add('hidden');
-            loadingGamePlan.classList.remove('hidden');
-            gamePlanText.textContent = '';
-
-            if (!opponentInput.trim()) {
-                gamePlanText.textContent = 'Please enter some details about the opponent to generate a game plan.';
-                gamePlanOutput.classList.remove('hidden');
-                loadingGamePlan.classList.add('hidden');
+        els.gamePlan.btn.addEventListener('click', () => {
+            const opponentInput = document.getElementById('opponentInput').value.trim();
+            if (!opponentInput) {
+                els.gamePlan.textEl.textContent = 'Please enter some details about the opponent to generate a game plan.';
+                els.gamePlan.outputEl.classList.remove('hidden');
                 return;
             }
-
-            const prompt = `Based on the opponent's characteristics: "${opponentInput}", suggest a concise baseball game plan strategy. Focus on key offensive and defensive approaches.`;
-            let chatHistory = [];
-            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
-
-            const payload = { contents: chatHistory };
-            const apiKey = ""; // API key will be provided by the Canvas environment
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
-
-            try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await response.json();
-
-                if (result.candidates && result.candidates.length > 0 &&
-                    result.candidates[0].content && result.candidates[0].content.parts &&
-                    result.candidates[0].content.parts.length > 0) {
-                    const text = result.candidates[0].content.parts[0].text;
-                    gamePlanText.textContent = text;
-                    gamePlanOutput.classList.remove('hidden');
-                } else {
-                    gamePlanText.textContent = 'Failed to generate game plan. Please try again.';
-                    gamePlanOutput.classList.remove('hidden');
-                }
-            } catch (error) {
-                console.error('Error generating game plan:', error);
-                gamePlanText.textContent = 'An error occurred. Please check your network connection.';
-                gamePlanOutput.classList.remove('hidden');
-            } finally {
-                loadingGamePlan.classList.add('hidden');
-            }
-        });
-
-        // --- Throwing Ladder Focus Suggestor ---
-        document.getElementById('generateThrowingFocusBtn').addEventListener('click', async () => {
-            const throwingFocusOutput = document.getElementById('throwingFocusOutput');
-            const throwingFocusText = document.getElementById('throwingFocusText');
-            const loadingThrowingFocus = document.getElementById('loadingThrowingFocus');
-
-            // Show loading indicator, hide previous output
-            throwingFocusOutput.classList.add('hidden');
-            loadingThrowingFocus.classList.remove('hidden');
-            throwingFocusText.textContent = '';
-
-            const prompt = "Generate a concise, single-sentence mental or mechanical focus point for a baseball throwing warm-up. Examples: 'Focus on throwing through the target.', 'Emphasize a consistent arm slot.', 'Work on quick and clean transfers.', 'Concentrate on hitting your partner's chest.'";
-            let chatHistory = [];
-            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
-
-            const payload = { contents: chatHistory };
-            const apiKey = ""; // API key will be provided by the Canvas environment
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
-
-            try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await response.json();
-
-                if (result.candidates && result.candidates.length > 0 &&
-                    result.candidates[0].content && result.candidates[0].content.parts &&
-                    result.candidates[0].content.parts.length > 0) {
-                    const text = result.candidates[0].content.parts[0].text;
-                    throwingFocusText.textContent = text;
-                    throwingFocusOutput.classList.remove('hidden');
-                } else {
-                    throwingFocusText.textContent = 'Failed to generate focus. Please try again.';
-                    throwingFocusOutput.classList.remove('hidden');
-                }
-            } catch (error) {
-                console.error('Error generating throwing focus:', error);
-                throwingFocusText.textContent = 'An error occurred. Please check your network connection.';
-                throwingFocusOutput.classList.remove('hidden');
-            } finally {
-                loadingThrowingFocus.classList.add('hidden');
-            }
-        });
-
-        // --- Fielding Tip Generator ---
-        document.getElementById('generateFieldingTipBtn').addEventListener('click', async () => {
-            const fieldingTipOutput = document.getElementById('fieldingTipOutput');
-            const fieldingTipText = document.getElementById('fieldingTipText');
-            const loadingFieldingTip = document.getElementById('loadingFieldingTip');
-
-            // Show loading indicator, hide previous output
-            fieldingTipOutput.classList.add('hidden');
-            loadingFieldingTip.classList.remove('hidden');
-            fieldingTipText.textContent = '';
-
-            const prompt = "Generate a concise, single-sentence fielding tip for baseball players during quick drills. Focus on either infield or outfield. Examples: 'Infielders: Stay low through the ball.', 'Outfielders: Work on getting behind the ball.', 'Infielders: Focus on soft hands and quick transfers.', 'Outfielders: Practice crow-hops for strong throws.'";
-            let chatHistory = [];
-            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
-
-            const payload = { contents: chatHistory };
-            const apiKey = ""; // API key will be provided by the Canvas environment
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
-
-            try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await response.json();
-
-                if (result.candidates && result.candidates.length > 0 &&
-                    result.candidates[0].content && result.candidates[0].content.parts &&
-                    result.candidates[0].content.parts.length > 0) {
-                    const text = result.candidates[0].content.parts[0].text;
-                    fieldingTipText.textContent = text;
-                    fieldingTipOutput.classList.remove('hidden');
-                } else {
-                    fieldingTipText.textContent = 'Failed to generate tip. Please try again.';
-                    fieldingTipOutput.classList.remove('hidden');
-                }
-            } catch (error) {
-                console.error('Error generating fielding tip:', error);
-                fieldingTipText.textContent = 'An error occurred. Please check your network connection.';
-                fieldingTipOutput.classList.remove('hidden');
-            } finally {
-                loadingFieldingTip.classList.add('hidden');
-            }
+            handleAiButton({
+                ...els.gamePlan,
+                prompt: `Based on the opponent's characteristics: "${opponentInput}", suggest a concise baseball game plan strategy. Focus on key offensive and defensive approaches.`
+            });
         });
     </script>
 </body>
